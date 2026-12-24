@@ -19,7 +19,7 @@ input[type=text],select{font:inherit;padding:10px;border:1px solid #94a3b8;borde
 <body>
 <header><div class="row"><h1>Malam Jabba staff portals</h1><button id="out" hidden>Sign out</button></div></header>
 <main><p id="hello" class="muted">Loading...</p><div id="mine"></div><section id="admin" hidden>
-<div class="row"><h2>Staff list</h2><button class="main" id="add">Add a person</button></div>
+<div class="row"><h2>Staff list</h2><div><button id="team">Codes for a team</button> <button class="main" id="add">Add a person</button></div></div>
 <input type="text" id="find" placeholder="Search by name" aria-label="Search by name"><div id="list" style="margin-top:10px"></div>
 <h2>Last changes</h2><div id="log" class="card muted"></div></section></main>
 <div id="pop" role="dialog" aria-modal="true"><div id="popIn"></div></div>
@@ -79,16 +79,33 @@ function code(id) {
     e.target.disabled = true; const r = await call({ action: 'newCode', id });
     if (!r.ok) { $('cErr').textContent = r.error; e.target.disabled = false; return; }
     const text = `Assalam o Alaikum ${p.name}. Your one-time code for the Malam Jabba staff portals is ${r.code}. Open ${location.origin}/mjsr-staff-login/ , press "I have a one-time code", type your name as "${p.name}" and this code, and choose your own 6-number PIN. The code works once and stops after ${r.days} days. Please don't share your PIN with anyone.`;
-    pop(`<h2 style="margin-top:0">Code for ${esc(p.name)}</h2><div class="code">${r.code}</div><p class="muted">Send it only to this person, on their own number. You can't see it again after you close this.</p><label>Mobile number (it is not saved here)<input type="text" id="cTel" inputmode="tel" autocomplete="off" placeholder="03xx xxxxxxx"></label><p class="err" id="cTelErr"></p><textarea id="cText" readonly style="width:100%;height:130px;font:14px system-ui">${esc(text)}</textarea><div class="row" style="margin-top:10px"><button class="main" id="cWa">Send by WhatsApp</button><button id="cCopy">Copy the message</button><button id="cDone">Done</button></div>`);
-    $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch (x) { $('cText').select(); document.execCommand('copy'); } $('cCopy').textContent = 'Copied'; };
-    $('cWa').onclick = () => {
-      let t = $('cTel').value.replace(/\D/g, '').replace(/^00/, ''); if (/^0?3\d{9}$/.test(t)) t = '92' + t.replace(/^0/, '');
-      if (!/^[1-9]\d{9,14}$/.test(t)) { $('cTelErr').textContent = 'Please type the full mobile number.'; return; }
-      $('cTelErr').textContent = ''; window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
-    };
-    $('cDone').onclick = () => { pop(''); load(); };
+    show('Code for ' + p.name, 'Send it only to this person, on their own number.', text, r.code);
   };
 }
+// shows a message once, to send by WhatsApp or to copy
+function show(title, note, text, big) {
+  pop(`<h2 style="margin-top:0">${esc(title)}</h2>${big ? `<div class="code">${esc(big)}</div>` : ''}<p class="muted">${esc(note)} You can't see it again after you close this.</p><label>Mobile number (it is not saved here)<input type="text" id="cTel" inputmode="tel" autocomplete="off" placeholder="03xx xxxxxxx"></label><p class="err" id="cTelErr"></p><textarea id="cText" readonly style="width:100%;height:${big ? 130 : 220}px;font:14px system-ui">${esc(text)}</textarea><div class="row" style="margin-top:10px"><button class="main" id="cWa">Send by WhatsApp</button><button id="cCopy">Copy the message</button><button id="cDone">Done</button></div>`);
+  $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch (x) { $('cText').select(); document.execCommand('copy'); } $('cCopy').textContent = 'Copied'; };
+  $('cWa').onclick = () => {
+    let t = $('cTel').value.replace(/\D/g, '').replace(/^00/, ''); if (/^0?3\d{9}$/.test(t)) t = '92' + t.replace(/^0/, '');
+    if (!/^[1-9]\d{9,14}$/.test(t)) { $('cTelErr').textContent = 'Please type the full mobile number.'; return; }
+    $('cTelErr').textContent = ''; window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  };
+  $('cDone').onclick = () => { pop(''); load(); };
+}
+function team() {
+  const l = data.people.filter(p => p.active && !p.hasPin).sort((a, b) => a.name.localeCompare(b.name));
+  pop(`<h2 style="margin-top:0">Codes for a team</h2><p>${l.length ? 'Choose the people. You get one message for their department head, who gives each person their own code.' : 'Everybody on the list already has a PIN.'}</p><div style="max-height:45vh;overflow:auto">${l.map(p => `<label style="display:block;padding:7px 0"><input type="checkbox" data-t="${esc(p.id)}"> ${esc(p.name)}${p.waiting ? '<span class="tag">Code waiting</span>' : ''}</label>`).join('')}</div><p class="muted">If someone has a code waiting, the older code stops working.</p><div class="err" id="tErr"></div><div class="row">${l.length ? '<button class="main" id="tGo">Make the codes</button>' : ''}<button id="tNo">Cancel</button></div>`);
+  $('tNo').onclick = () => pop('');
+  if ($('tGo')) $('tGo').onclick = async e => {
+    const ids = [...document.querySelectorAll('[data-t]:checked')].map(x => x.dataset.t);
+    if (!ids.length || ids.length > 40) { $('tErr').textContent = ids.length ? 'Please choose 40 people or fewer.' : 'Please choose at least one person.'; return; }
+    e.target.disabled = true; const r = await call({ action: 'teamCodes', ids });
+    if (!r.ok) { $('tErr').textContent = r.error; e.target.disabled = false; return; }
+    show('Codes for ' + r.list.length + (r.list.length === 1 ? ' person' : ' people'), 'Send it only to the department head.', `Assalam o Alaikum. These are the one-time codes of your team for the Malam Jabba staff portals. Please give each person only their own code.\n\n${r.list.map(x => x.name + ': ' + x.code).join('\n')}\n\nEach person opens ${location.origin}/mjsr-staff-login/ , presses "I have a one-time code", types their name exactly as above and their code, and chooses their own 6-number PIN. The codes work once and stop after ${r.days} days.`);
+  };
+}
+$('team').onclick = team;
 $('find').oninput = draw; $('add').onclick = () => edit(); $('out').onclick = () => Staff.signOut();
 $('list').onclick = e => { const d = e.target.dataset; if (d.e) edit(data.people.find(p => p.id === d.e)); if (d.c) code(d.c); };
 start();
