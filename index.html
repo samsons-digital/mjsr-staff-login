@@ -79,8 +79,13 @@ function code(id) {
     e.target.disabled = true; const r = await call({ action: 'newCode', id });
     if (!r.ok) { $('cErr').textContent = r.error; e.target.disabled = false; return; }
     const text = `Assalam o Alaikum ${p.name}. Your one-time code for the Malam Jabba staff portals is ${r.code}. Open ${location.origin}/mjsr-staff-login/ , press "I have a one-time code", type your name as "${p.name}" and this code, and choose your own 6-number PIN. The code works once and stops after ${r.days} days. Please don't share your PIN with anyone.`;
-    pop(`<h2 style="margin-top:0">Code for ${esc(p.name)}</h2><div class="code">${r.code}</div><p class="muted">Send it only to this person, on their own number. You can't see it again after you close this.</p><textarea id="cText" readonly style="width:100%;height:130px;font:14px system-ui">${esc(text)}</textarea><div class="row" style="margin-top:10px"><button class="main" id="cCopy">Copy the message</button><button id="cDone">Done</button></div>`);
+    pop(`<h2 style="margin-top:0">Code for ${esc(p.name)}</h2><div class="code">${r.code}</div><p class="muted">Send it only to this person, on their own number. You can't see it again after you close this.</p><label>Mobile number (it is not saved here)<input type="text" id="cTel" inputmode="tel" autocomplete="off" placeholder="03xx xxxxxxx"></label><p class="err" id="cTelErr"></p><textarea id="cText" readonly style="width:100%;height:130px;font:14px system-ui">${esc(text)}</textarea><div class="row" style="margin-top:10px"><button class="main" id="cWa">Send by WhatsApp</button><button id="cCopy">Copy the message</button><button id="cDone">Done</button></div>`);
     $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText(text); } catch (x) { $('cText').select(); document.execCommand('copy'); } $('cCopy').textContent = 'Copied'; };
+    $('cWa').onclick = () => {
+      let t = $('cTel').value.replace(/\D/g, '').replace(/^00/, ''); if (/^0?3\d{9}$/.test(t)) t = '92' + t.replace(/^0/, '');
+      if (!/^[1-9]\d{9,14}$/.test(t)) { $('cTelErr').textContent = 'Please type the full mobile number.'; return; }
+      $('cTelErr').textContent = ''; window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    };
     $('cDone').onclick = () => { pop(''); load(); };
   };
 }
