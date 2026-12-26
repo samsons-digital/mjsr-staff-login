@@ -68,8 +68,9 @@
   function signOut(stay) { ls(sessionStorage, K, null); ls(localStorage, K, null); cur = null; if (!stay) location.reload(); }
   function bar() {
     if (document.getElementById('staffBar')) return;
-    var d = el('<div id="staffBar" style="position:fixed;right:10px;bottom:10px;z-index:9999;display:flex;gap:10px;align-items:center;background:#12263f;color:#fff;border-radius:20px;padding:7px 14px;font:13px system-ui,sans-serif"><span></span><a href="/mjsr-staff-login/" style="color:#fff">My portals</a><button style="border:0;background:none;color:#fff;text-decoration:underline;font:inherit;cursor:pointer">Sign out</button></div>');
-    d.querySelector('span').textContent = cur.name; d.querySelector('button').onclick = function () { signOut(); }; document.body.appendChild(d);
+    // A line at the top of the page. It never floats over the page, so it can not cover a button.
+    var d = el('<div id="staffBar" style="position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:flex-end;box-sizing:border-box;width:100%;background:#12263f;color:#fff;padding:0 14px;font:13px system-ui,sans-serif"><style>@media print{#staffBar{display:none!important}}</style><span style="margin-right:auto;padding:8px 0"></span><a href="/mjsr-staff-login/" style="color:#fff;padding:8px 0">My portals</a><button style="border:0;background:none;color:#fff;text-decoration:underline;font:inherit;padding:8px 0;cursor:pointer">Sign out</button></div>');
+    d.querySelector('span').textContent = cur.name; d.querySelector('button').onclick = function () { signOut(); }; document.body.insertBefore(d, document.body.firstChild);
   }
   window.Staff = {
     ready: async function (p) { portal = p; await pass(); bar(); return cur; }, pass: pass, call: call, key: key, ask: ask, signOut: signOut,
