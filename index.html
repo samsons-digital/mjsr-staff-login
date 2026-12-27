@@ -39,7 +39,7 @@ async function start() {
   const r = await call({ action: 'home' });
   if (!r.ok) { $('hello').textContent = r.error; return; }
   $('out').hidden = false; $('hello').textContent = 'Welcome, ' + r.name + '. ' + (r.portals.length ? 'These are your portals.' : 'No portals are on your list yet. Please ask HR.');
-  $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/">${esc(p.name)}</a>`).join('');
+  $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/${p.id === 'mjsr-chairlift-checks' ? 'trial.html' : ''}">${esc(p.name)}</a>`).join('');
   $('admin').hidden = !r.admin; if (r.admin) load();
 }
 async function load() { const r = await call({ action: 'people' }); if (!r.ok) { $('list').textContent = r.error; return; } data = r; draw(); }
