@@ -6,9 +6,14 @@
   function key() { return ls(sessionStorage, K) || ls(localStorage, K); }
   function save(k, shared, name) { ls(sessionStorage, K, null); ls(localStorage, K, null); ls(shared ? sessionStorage : localStorage, K, k); if (!shared) ls(localStorage, NAME, name); else ls(localStorage, NAME, null); }
   async function call(b) {
+    var safe = /^(pass|home|people)$/.test(b.action);     // these may be sent again without harm
     for (var i = 0; ; i++) {
-      try { var r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) }); return JSON.parse(await r.text()); }
-      catch (e) { if (i === 2 || !/^(pass|home|people)$/.test(b.action)) return { ok: false, offline: true, error: 'No connection. Please try again.' }; await new Promise(function (d) { setTimeout(d, 1000 * (i + 1)); }); }
+      var c = new AbortController(), t = setTimeout(function (x) { x.abort(); }, safe ? 20000 : 45000, c);   // never wait for ever
+      try { var r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), signal: c.signal }); return JSON.parse(await r.text()); }
+      catch (e) {
+        if (i === 2 || !safe) return { ok: false, offline: true, error: b.action === 'usecode' ? 'No connection. Please try again. If the code does not work any more, your PIN is already saved: press "Back to sign-in".' : 'No connection. Please check your internet and try again.' };
+        await new Promise(function (d) { setTimeout(d, 1000 * (i + 1)); });
+      } finally { clearTimeout(t); }
     }
   }
   function el(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstChild; }
@@ -52,7 +57,7 @@
     return busy = (async function () {
       try {
         while (true) {
-          var r = key() ? await call({ action: 'pass', portal: portal, key: key() }) : { signin: true };
+          var r = key() ? await slow(call({ action: 'pass', portal: portal, key: key() })) : { signin: true };
           if (r.ok) { cur = r; return r.pass; }
           if (r.signin) { await ask(r.error === 'Please sign in.' ? '' : r.error); continue; }
           if (r.deny) await new Promise(function (d) { stop(r.error, 'Sign in as someone else', function () { signOut(true); d(); }); });
@@ -60,6 +65,12 @@
         }
       } finally { busy = null; }
     })();
+  }
+  // Before the page is open: after 6 seconds say that the internet is slow, so nobody looks at an empty page.
+  async function slow(work) {
+    if (cur) return work;
+    var d, t = setTimeout(function () { d = el('<div id="staffSlow" role="status" style="' + box + '"><div style="background:#fff;border-radius:14px;padding:24px;max-width:340px;text-align:center;font-size:16px;color:#0f172a">The internet is slow. Please wait...</div></div>'); document.body.appendChild(d); }, 6000);
+    try { return await work; } finally { clearTimeout(t); if (d) d.remove(); }
   }
   function stop(text, label, go) {
     var d = el('<div id="staffStop" style="' + box + '"><div style="background:#fff;border-radius:14px;padding:24px;max-width:340px;text-align:center"><p id="stMsg" style="font-size:16px;color:#0f172a"></p><button id="stGo" style="' + btn + '"></button></div></div>');
