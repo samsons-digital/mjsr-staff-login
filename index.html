@@ -23,7 +23,15 @@ input[type=text],select{font:inherit;padding:10px;border:1px solid #94a3b8;borde
 <input type="text" id="find" placeholder="Search by name" aria-label="Search by name"><div id="list" style="margin-top:10px"></div>
 <h2>Last changes</h2><div id="log" class="card muted"></div></section></main>
 <div id="pop" role="dialog" aria-modal="true"><div id="popIn"></div></div>
-<script src="signin.js"></script>
+<script>
+// Slow or broken internet must never leave the person with only "Loading..."
+function tell(text, button) {
+  var h = document.getElementById('hello'), b = document.createElement('button');
+  h.textContent = text; if (!button) return;
+  b.className = 'main'; b.textContent = 'Try again'; b.style.cssText = 'display:block;margin-top:12px'; b.onclick = function () { location.reload(); }; h.appendChild(b);
+}
+var slowNote = setTimeout(function () { tell('The internet is slow. Please wait...', true); }, 8000);
+</script>
 <script>
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let data = null;
@@ -31,13 +39,15 @@ async function call(b) {                       // asks to sign in again when nee
   while (true) {
     const r = Staff.key() ? await Staff.call({ ...b, key: Staff.key() }) : { signin: true };
     if (!r.signin) return r;
-    await Staff.ask(r.error === 'Please sign in.' ? '' : r.error);
+    clearTimeout(slowNote); tell('Please sign in.'); await Staff.ask(r.error === 'Please sign in.' ? '' : r.error);
+    if (!data) { tell('Loading...'); slowNote = setTimeout(() => tell('The internet is slow. Please wait...', true), 8000); }
   }
 }
 async function start() {
   if (location.hash === '#setup') { history.replaceState(0, '', location.pathname); await Staff.ask('First admin: type the setup code you saved, then choose your own PIN.', 'setup'); }
   const r = await call({ action: 'home' });
-  if (!r.ok) { $('hello').textContent = r.error; return; }
+  clearTimeout(slowNote);
+  if (!r.ok) { tell(r.error, true); return; }
   $('out').hidden = false; $('hello').textContent = 'Welcome, ' + r.name + '. ' + (r.portals.length ? 'These are your portals.' : 'No portals are on your list yet. Please ask HR.');
   $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/${{ 'mjsr-chairlift-checks': 'trial.html', 'mjsr-guest-feedback': 'desk.html' }[p.id] || ''}">${esc(p.name)}</a>`).join('');
   $('admin').hidden = !r.admin; if (r.admin) load();
@@ -108,6 +118,14 @@ function team() {
 $('team').onclick = team;
 $('find').oninput = draw; $('add').onclick = () => edit(); $('out').onclick = () => Staff.signOut();
 $('list').onclick = e => { const d = e.target.dataset; if (d.e) edit(data.people.find(p => p.id === d.e)); if (d.c) code(d.c); };
-start();
+// The sign-in file is tried 3 times
+let started = false;
+(function get(n) {
+  const s = document.createElement('script'); let over = false;
+  const again = () => { if (over || started) return; over = true; clearTimeout(t); if (n < 3) return setTimeout(get, 1000 * n, n + 1); clearTimeout(slowNote); tell('No connection. Please check your internet and try again.', true); };
+  const t = setTimeout(again, 20000);
+  s.onload = () => { clearTimeout(t); if (started) return; started = true; start(); };
+  s.onerror = again; s.src = 'signin.js' + (n > 1 ? '?try=' + n : ''); document.body.appendChild(s);
+})(1);
 </script>
 </body></html>
