@@ -67,7 +67,7 @@ function edit(p) {
   const isNew = !p; p = p || { name: '', portals: {}, active: true };
   pop(`<h2 style="margin-top:0">${isNew ? 'Add a person' : 'Change ' + esc(p.name)}</h2><label>Full name<input type="text" id="eName" maxlength="60" value="${esc(p.name)}"></label>
   <p class="muted">The person types this name to sign in${isNew ? '' : '. If you correct the spelling here, they still sign in with the name first given: <b>' + esc(p.id) + '</b>'}.</p>
-  ${Object.keys(data.portals).map(k => `<div class="prow"><label for="e_${k}">${esc(data.portals[k].n)}</label><select id="e_${k}" data-p="${k}"><option value="">No access</option><option value="staff">Staff</option><option value="manager">Manager</option></select></div>`).join('')}
+  ${Object.keys(data.portals).map(k => `<div class="prow"><label for="e_${k}">${esc(data.portals[k].n)}</label><select id="e_${k}" data-p="${k}"><option value="">No access</option>${data.portals[k].v ? '<option value="view">View only</option>' : ''}<option value="staff">Staff</option><option value="manager">Manager</option></select></div>`).join('')}
   <label style="display:block;margin:12px 0"><input type="checkbox" id="eAdmin" ${p.admin ? 'checked' : ''}> Admin: can add people and give new codes</label><div class="err" id="eErr"></div>
   <div class="row"><button class="main" id="eSave">Save</button>${isNew ? '' : p.active ? '<button class="bad" id="eOff">Remove this person</button>' : '<button id="eOn">Bring back</button>'}<button id="eNo">Cancel</button></div>`);
   document.querySelectorAll('[data-p]').forEach(s => s.value = p.portals[s.dataset.p] || '');
