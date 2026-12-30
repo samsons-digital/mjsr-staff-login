@@ -49,7 +49,7 @@ async function start() {
   clearTimeout(slowNote);
   if (!r.ok) { tell(r.error, true); return; }
   $('out').hidden = false; $('hello').textContent = 'Welcome, ' + r.name + '. ' + (r.portals.length ? 'These are your portals.' : 'No portals are on your list yet. Please ask HR.');
-  $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/${{ 'mjsr-chairlift-checks': 'trial.html', 'mjsr-guest-feedback': 'desk.html' }[p.id] || ''}">${esc(p.name)}</a>`).join('');
+  $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/${{ 'mjsr-chairlift-checks': 'trial.html', 'mjsr-guest-feedback': 'desk.html', 'mjsr-kpi-master': 'staff.html' }[p.id] || ''}">${esc(p.name)}</a>`).join('');
   $('admin').hidden = !r.admin; if (r.admin) load();
 }
 async function load() { const r = await call({ action: 'people' }); if (!r.ok) { $('list').textContent = r.error; return; } data = r; draw(); }
@@ -58,7 +58,7 @@ function draw() {
   $('list').innerHTML = data.people.filter(p => p.name.toLowerCase().includes(q)).sort((a, b) => b.active - a.active || a.name.localeCompare(b.name)).map(p => {
     const n = Object.keys(p.portals).filter(k => data.portals[k]).map(k => data.portals[k].n).join(', ') || 'No portals';
     const st = !p.active ? 'Removed' : p.waiting ? 'Code waiting' : !p.hasPin ? 'Needs a code' : '';
-    return `<div class="card row ${p.active ? '' : 'off'}"><div style="flex:1;min-width:180px"><b>${esc(p.name)}</b>${p.admin ? '<span class="tag">Admin</span>' : ''}${st ? `<span class="tag">${st}</span>` : ''}<div class="muted">${esc(n)}</div><div class="muted">${p.last ? 'Last sign-in ' + new Date(p.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never signed in'}</div></div><div><button data-e="${esc(p.id)}">Change</button> ${p.active ? `<button data-c="${esc(p.id)}">New code</button>` : ''}</div></div>`;
+    return `<div class="card row ${p.active ? '' : 'off'}"><div style="flex:1;min-width:180px"><b>${esc(p.name)}</b>${p.admin ? '<span class="tag">Admin</span>' : ''}${st ? `<span class="tag">${st}</span>` : ''}<div class="muted">${esc(n)}</div><div class="muted">${p.last ? 'Last sign-in ' + new Date(p.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Never signed in'}</div></div><div>${data.main || !p.admin ? `<button data-e="${esc(p.id)}">Change</button> ${p.active ? `<button data-c="${esc(p.id)}">New code</button>` : ''}` : ''}</div></div>`;
   }).join('') || '<p class="muted">No names found.</p>';
   $('log').innerHTML = data.log.map(l => `<div>${new Date(l[0]).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })}: ${esc(l[1])} ${esc(l[2])}</div>`).join('') || 'Nothing yet.';
 }
@@ -68,7 +68,7 @@ function edit(p) {
   pop(`<h2 style="margin-top:0">${isNew ? 'Add a person' : 'Change ' + esc(p.name)}</h2><label>Full name<input type="text" id="eName" maxlength="60" value="${esc(p.name)}"></label>
   <p class="muted">The person types this name to sign in${isNew ? '' : '. If you correct the spelling here, they still sign in with the name first given: <b>' + esc(p.id) + '</b>'}.</p>
   ${Object.keys(data.portals).map(k => `<div class="prow"><label for="e_${k}">${esc(data.portals[k].n)}</label><select id="e_${k}" data-p="${k}"><option value="">No access</option>${data.portals[k].v ? '<option value="view">View only</option>' : ''}<option value="staff">Staff</option><option value="manager">Manager</option></select></div>`).join('')}
-  <label style="display:block;margin:12px 0"><input type="checkbox" id="eAdmin" ${p.admin ? 'checked' : ''}> Admin: can add people and give new codes</label><div class="err" id="eErr"></div>
+  <label style="display:${data.main ? 'block' : 'none'};margin:12px 0"><input type="checkbox" id="eAdmin" ${p.admin ? 'checked' : ''}> Admin: can add people and give new codes</label><div class="err" id="eErr"></div>
   <div class="row"><button class="main" id="eSave">Save</button>${isNew ? '' : p.active ? '<button class="bad" id="eOff">Remove this person</button>' : '<button id="eOn">Bring back</button>'}<button id="eNo">Cancel</button></div>`);
   document.querySelectorAll('[data-p]').forEach(s => s.value = p.portals[s.dataset.p] || '');
   const save = async (active, btn) => {
