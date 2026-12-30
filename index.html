@@ -49,7 +49,8 @@ async function start() {
   clearTimeout(slowNote);
   if (!r.ok) { tell(r.error, true); return; }
   $('out').hidden = false; $('hello').textContent = 'Welcome, ' + r.name + '. ' + (r.portals.length ? 'These are your portals.' : 'No portals are on your list yet. Please ask HR.');
-  $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/${{ 'mjsr-chairlift-checks': 'trial.html', 'mjsr-guest-feedback': 'desk.html', 'mjsr-kpi-master': 'staff.html' }[p.id] || ''}">${esc(p.name)}</a>`).join('');
+  $('mine').innerHTML = r.portals.map(p => `<a class="card" href="/${esc(p.id)}/${{ 'mjsr-chairlift-checks': 'trial.html', 'mjsr-guest-feedback': 'desk.html', 'mjsr-kpi-master': 'staff.html' }[p.id] || ''}">${esc(p.name)}</a>`).join('') +
+    (r.portals.some(p => p.id === 'mjsr-leave-tracker') ? '' : '<a class="card" href="/mjsr-leave-tracker/">Annual Leave<br><span class="muted" style="font-weight:400">Send a leave request. No PIN needed.</span></a>');
   $('admin').hidden = !r.admin; if (r.admin) load();
 }
 async function load() { const r = await call({ action: 'people' }); if (!r.ok) { $('list').textContent = r.error; return; } data = r; draw(); }
